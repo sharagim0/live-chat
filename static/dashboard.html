@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Chat - Operator Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 1rem 2rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #1e293b;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .sidebar-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .conversations-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .conversation-item {
+            padding: 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .conversation-item:hover {
+            background: #f8fafc;
+        }
+
+        .conversation-item.active {
+            background: #eff6ff;
+            border-left: 3px solid #2563eb;
+        }
+
+        .conversation-title {
+            font-weight: 500;
+            color: #1e293b;
+            margin-bottom: 0.25rem;
+        }
+
+        .conversation-id {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+        }
+
+        .conversation-preview {
+            font-size: 0.875rem;
+            color: #64748b;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .conversation-time {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 0.5rem;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+
+        .message {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.operator {
+            align-items: flex-end;
+        }
+
+        .message.user {
+            align-items: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            word-wrap: break-word;
+        }
+
+        .message.operator .message-bubble {
+            background: #2563eb;
+            color: white;
+        }
+
+        .message.user .message-bubble {
+            background: white;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .message-sender {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 0.25rem;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 0.25rem;
+        }
+
+        .chat-input-container {
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            padding: 1rem 1.5rem;
+        }
+
+        .chat-input-form {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            outline: none;
+            font-size: 0.875rem;
+        }
+
+        .chat-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .send-button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .send-button:hover {
+            background: #1d4ed8;
+        }
+
+        .send-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #64748b;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-text {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state-subtext {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-online {
+            background: #10b981;
+        }
+
+        .status-offline {
+            background: #ef4444;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: #64748b;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 200px;
+            }
+
+            .main-content {
+                height: calc(100vh - 280px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Live Chat - Operator Dashboard</h1>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">Conversations</div>
+            </div>
+            <div class="conversations-list" id="conversationsList">
+                <div class="loading">Loading conversations...</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="chat-header" id="chatHeader" style="display: none;">
+                <div class="chat-title" id="chatTitle">Select a conversation</div>
+                <div class="chat-actions">
+                    <button class="btn btn-secondary" id="refreshBtn">Refresh</button>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="empty-state">
+                    <div class="empty-state-icon">💬</div>
+                    <div class="empty-state-text">Select a conversation to start chatting</div>
+                    <div class="empty-state-subtext">Choose a conversation from the sidebar to view messages</div>
+                </div>
+            </div>
+
+            <div class="chat-input-container" id="chatInputContainer" style="display: none;">
+                <form class="chat-input-form" id="chatForm">
+                    <input 
+                        type="text" 
+                        class="chat-input" 
+                        id="messageInput" 
+                        placeholder="Type your message..."
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="send-button" id="sendButton">
+                        Send
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class OperatorDashboard {
+            constructor(apiUrl = 'http://localhost:8000') {
+                this.apiUrl = apiUrl;
+                this.ws = null;
+                this.currentConversationId = null;
+                this.conversations = [];
+                this.isConnected = false;
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.loadConversations();
+            }
+
+            initializeElements() {
+                this.conversationsList = document.getElementById('conversationsList');
+                this.chatHeader = document.getElementById('chatHeader');
+                this.chatTitle = document.getElementById('chatTitle');
+                this.chatMessages = document.getElementById('chatMessages');
+                this.chatInputContainer = document.getElementById('chatInputContainer');
+                this.chatForm = document.getElementById('chatForm');
+                this.messageInput = document.getElementById('messageInput');
+                this.sendButton = document.getElementById('sendButton');
+                this.refreshBtn = document.getElementById('refreshBtn');
+            }
+
+            setupEventListeners() {
+                this.chatForm.addEventListener('submit', (e) => this.handleSubmit(e));
+                this.refreshBtn.addEventListener('click', () => this.loadConversations());
+            }
+
+            async loadConversations() {
+                try {
+                    const response = await fetch(`${this.apiUrl}/conversations`);
+                    this.conversations = await response.json();
+                    this.renderConversations();
+                } catch (error) {
+                    console.error('Failed to load conversations:', error);
+                    this.conversationsList.innerHTML = '<div class="loading">Failed to load conversations</div>';
+                }
+            }
+
+            renderConversations() {
+                if (this.conversations.length === 0) {
+                    this.conversationsList.innerHTML = '<div class="loading">No conversations yet</div>';
+                    return;
+                }
+
+                this.conversationsList.innerHTML = this.conversations.map(conv => `
+                    <div class="conversation-item ${conv.conversation_id === this.currentConversationId ? 'active' : ''}" 
+                         data-conversation-id="${conv.conversation_id}">
+                        <div class="conversation-title">${conv.title || 'Untitled Conversation'}</div>
+                        <div class="conversation-id">ID: ${conv.conversation_id}</div>
+                        <div class="conversation-preview">
+                            ${conv.last_message ? this.escapeHtml(conv.last_message.text) : 'No messages yet'}
+                        </div>
+                        <div class="conversation-time">
+                            ${conv.last_message ? new Date(conv.last_message.timestamp).toLocaleString() : 'Just created'}
+                        </div>
+                    </div>
+                `).join('');
+
+                // Add click listeners to conversation items
+                this.conversationsList.querySelectorAll('.conversation-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const conversationId = item.dataset.conversationId;
+                        this.selectConversation(conversationId);
+                    });
+                });
+            }
+
+            async selectConversation(conversationId) {
+                this.currentConversationId = conversationId;
+                this.renderConversations(); // Re-render to update active state
+                
+                // Update chat header
+                const conversation = this.conversations.find(c => c.conversation_id === conversationId);
+                this.chatTitle.textContent = conversation ? (conversation.title || 'Untitled Conversation') : 'Unknown Conversation';
+                this.chatHeader.style.display = 'flex';
+                this.chatInputContainer.style.display = 'block';
+
+                // Load messages for this conversation
+                await this.loadMessages(conversationId);
+                
+                // Connect to WebSocket for real-time updates
+                this.connectWebSocket(conversationId);
+            }
+
+            async loadMessages(conversationId) {
+                try {
+                    const response = await fetch(`${this.apiUrl}/conversations/${conversationId}/messages`);
+                    const messages = await response.json();
+                    this.renderMessages(messages);
+                } catch (error) {
+                    console.error('Failed to load messages:', error);
+                    this.chatMessages.innerHTML = '<div class="loading">Failed to load messages</div>';
+                }
+            }
+
+            renderMessages(messages) {
+                if (messages.length === 0) {
+                    this.chatMessages.innerHTML = '<div class="empty-state"><div class="empty-state-text">No messages yet</div></div>';
+                    return;
+                }
+
+                this.chatMessages.innerHTML = messages.map(msg => `
+                    <div class="message ${msg.is_from_operator ? 'operator' : 'user'}">
+                        <div class="message-sender">${msg.is_from_operator ? 'You' : msg.sender}</div>
+                        <div class="message-bubble">${this.escapeHtml(msg.text)}</div>
+                        <div class="message-time">${new Date(msg.timestamp).toLocaleString()}</div>
+                    </div>
+                `).join('');
+
+                this.scrollToBottom();
+            }
+
+            connectWebSocket(conversationId) {
+                // Close existing connection
+                if (this.ws) {
+                    this.ws.close();
+                }
+
+                try {
+                    const wsUrl = this.apiUrl.replace('http', 'ws') + `/ws/${conversationId}`;
+                    this.ws = new WebSocket(wsUrl);
+                    
+                    this.ws.onopen = () => {
+                        this.isConnected = true;
+                        console.log('Connected to chat server');
+                    };
+
+                    this.ws.onmessage = (event) => {
+                        const data = JSON.parse(event.data);
+                        if (data.type === 'message') {
+                            this.addMessage(data);
+                        }
+                    };
+
+                    this.ws.onclose = () => {
+                        this.isConnected = false;
+                        console.log('Disconnected from chat server');
+                    };
+
+                    this.ws.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                    };
+
+                } catch (error) {
+                    console.error('Failed to connect to WebSocket:', error);
+                }
+            }
+
+            addMessage(data) {
+                // Only add if it's for the current conversation
+                if (data.conversation_id === this.currentConversationId) {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = `message ${data.is_from_operator ? 'operator' : 'user'}`;
+                    
+                    const sender = data.is_from_operator ? 'You' : data.sender;
+                    const timestamp = new Date(data.timestamp).toLocaleString();
+                    
+                    messageDiv.innerHTML = `
+                        <div class="message-sender">${sender}</div>
+                        <div class="message-bubble">${this.escapeHtml(data.text)}</div>
+                        <div class="message-time">${timestamp}</div>
+                    `;
+                    
+                    this.chatMessages.appendChild(messageDiv);
+                    this.scrollToBottom();
+                }
+            }
+
+            handleSubmit(e) {
+                e.preventDefault();
+                const message = this.messageInput.value.trim();
+                if (!message || !this.currentConversationId) return;
+
+                this.sendMessage(message);
+                this.messageInput.value = '';
+            }
+
+            async sendMessage(text) {
+                try {
+                    const response = await fetch(`${this.apiUrl}/messages`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            conversation_id: this.currentConversationId,
+                            sender: 'operator',
+                            text: text,
+                            is_from_operator: true
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to send message');
+                    }
+
+                    // Reload messages to get the latest
+                    await this.loadMessages(this.currentConversationId);
+
+                } catch (error) {
+                    console.error('Failed to send message:', error);
+                    alert('Failed to send message. Please try again.');
+                }
+            }
+
+            scrollToBottom() {
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // Initialize the dashboard when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get API URL from data attribute or use default
+            const script = document.currentScript || document.querySelector('script[data-api-url]');
+            const apiUrl = script?.getAttribute('data-api-url') || 'http://localhost:8000';
+            
+            window.operatorDashboard = new OperatorDashboard(apiUrl);
+        });
+    </script>
+</body>
+</html>
+
